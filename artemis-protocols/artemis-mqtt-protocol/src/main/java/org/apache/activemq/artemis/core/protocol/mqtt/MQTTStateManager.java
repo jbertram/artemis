@@ -130,31 +130,49 @@ public class MQTTStateManager {
    }
 
    public void scanSessions() {
-      List<String> toRemove = new ArrayList<>();
+      List<MQTTSessionState> toRemove = new ArrayList<>();
       for (Map.Entry<String, MQTTSessionState> entry : sessionStates.entrySet()) {
          MQTTSessionState state = entry.getValue();
          logger.debug("Inspecting session: {}", state);
          int sessionExpiryInterval = state.getClientSessionExpiryInterval();
          if (!state.isAttached() && (sessionExpiryInterval == 0 || (sessionExpiryInterval > 0 && state.getDisconnectedTime() + (sessionExpiryInterval * 1000) < System.currentTimeMillis()))) {
-            toRemove.add(entry.getKey());
+            toRemove.add(state);
          }
          if (state.isWill() && !state.isAttached() && state.isFailed() && state.getWillDelayInterval() > 0 && state.getDisconnectedTime() + (state.getWillDelayInterval() * 1000) < System.currentTimeMillis()) {
             state.getSession().sendWillMessage();
          }
       }
 
-      for (String clientId : toRemove) {
+      for (MQTTSessionState state : toRemove) {
+         String clientId = state.getClientId();
          try {
-            MQTTSessionState state = removeSessionState(clientId);
-            if (state != null) {
-               if (state.isWill() && !state.isAttached() && state.isFailed()) {
-                  state.getSession().sendWillMessage();
+            /*
+             * Clean up the session *before* removing its state and hold the state's lock for the duration of both
+             * steps. The lock on the state is what serializes session clean-up with a client reconnecting using the
+             * same client ID. If the state were removed first then the reconnecting client would get a brand new
+             * state, its subscription work would no longer be serialized with the clean-up still in flight, and the
+             * clean-up would go on to delete the subscription queues which the reconnected client just (re)created.
+             */
+            synchronized (state) {
+               /*
+                * The state may have been re-attached by a reconnecting client or already removed by the session's own
+                * clean-up while this scan was waiting for the lock.
+                */
+               if (state.isAttached() || sessionStates.get(clientId) != state) {
+                  continue;
                }
                MQTTSession session = state.getSession();
                if (session != null) {
+                  if (state.isWill() && state.isFailed()) {
+                     session.sendWillMessage();
+                  }
                   session.clean(false);
                } else {
                   cleanDurableStateManually(clientId, state.getSubscriptionItems());
+               }
+               // a client may have reconnected and taken over the state while it was being cleaned up
+               if (!state.isAttached() && state.getSession() == session) {
+                  removeSessionState(clientId, state);
                }
             }
          } catch (Exception e) {
@@ -190,9 +208,32 @@ public class MQTTStateManager {
       });
    }
 
+   /**
+    * Get the state for the specified client ID, but only if it already exists (i.e. unlike
+    * {@link #getSessionState(String)} this will never create one).
+    */
+   public MQTTSessionState getSessionStateIfExists(String clientId) {
+      return clientId != null ? sessionStates.get(clientId) : null;
+   }
+
    public MQTTSessionState removeSessionState(String clientId) throws Exception {
       logger.debug("Removing MQTT session state for: {}", clientId);
       return clientId != null ? sessionStates.remove(clientId) : null;
+   }
+
+   /**
+    * Remove the state for the specified client ID, but only if it is still mapped to the given state. A client which
+    * reconnects while the previous session is still being cleaned up may have already taken over the state (or
+    * created a new one), and that state must not be removed by the clean-up of the old session.
+    *
+    * @return {@code true} if the state was removed
+    */
+   public boolean removeSessionState(String clientId, MQTTSessionState state) {
+      if (clientId == null || state == null) {
+         return false;
+      }
+      logger.debug("Removing MQTT session state for: {}", clientId);
+      return sessionStates.remove(clientId, state);
    }
 
    public void removeDurableSubscriptionState(String clientId) throws Exception {

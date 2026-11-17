@@ -50,8 +50,10 @@ import org.apache.activemq.artemis.core.protocol.mqtt.MQTTSessionAccessor;
 import org.apache.activemq.artemis.core.protocol.mqtt.MQTTSessionState;
 import org.apache.activemq.artemis.core.protocol.mqtt.MQTTUtil;
 import org.apache.activemq.artemis.core.protocol.mqtt.PacketIdCache;
+import org.apache.activemq.artemis.core.security.SecurityAuth;
 import org.apache.activemq.artemis.core.server.Queue;
 import org.apache.activemq.artemis.core.server.ServerSession;
+import org.apache.activemq.artemis.core.server.plugin.ActiveMQServerQueuePlugin;
 import org.apache.activemq.artemis.core.server.plugin.ActiveMQServerSessionPlugin;
 import org.apache.activemq.artemis.core.settings.impl.AddressSettings;
 import org.apache.activemq.artemis.logs.AssertionLoggerHandler;
@@ -1179,11 +1181,27 @@ public class MQTT5Test extends MQTT5TestSupport {
 
    /**
     * This test stresses the synchronization between the broker sending the CONNACK and starting the SubscriptionManager
-    * and the client sending a SUBSCRIBE.
+    * and the client sending a SUBSCRIBE. The session survives each DISCONNECT so every reconnect resumes the existing
+    * session and its subscriptions are restarted by the broker.
     */
    @Test
    @Timeout(DEFAULT_TIMEOUT_SEC)
-   public void testConcurrentReconnectAndResubscribe() throws Exception {
+   public void testConcurrentReconnectAndResubscribeWithPersistentSession() throws Exception {
+      testConcurrentReconnectAndResubscribe(false, 300L);
+   }
+
+   /**
+    * Same as {@link #testConcurrentReconnectAndResubscribeWithPersistentSession()}, but using a clean start with a
+    * session expiry interval of 0. This means the broker tears the whole session down (including deleting all the
+    * subscription queues) on every DISCONNECT while the client is already reconnecting and resubscribing.
+    */
+   @Test
+   @Timeout(DEFAULT_TIMEOUT_SEC)
+   public void testConcurrentReconnectAndResubscribeWithCleanStart() throws Exception {
+      testConcurrentReconnectAndResubscribe(true, 0L);
+   }
+
+   private void testConcurrentReconnectAndResubscribe(boolean cleanStart, long sessionExpiryInterval) throws Exception {
       final int clientCount = 50;
       final int subsPerClient = 50;
       final int resubscribeCount = 10;
@@ -1200,8 +1218,8 @@ public class MQTT5Test extends MQTT5TestSupport {
             try {
                client = createPahoClient(clientId);
                MqttConnectionOptions options = new MqttConnectionOptionsBuilder()
-                  .cleanStart(false)
-                  .sessionExpiryInterval(300L)
+                  .cleanStart(cleanStart)
+                  .sessionExpiryInterval(sessionExpiryInterval)
                   .build();
 
                MqttSubscription[] subs = new MqttSubscription[subsPerClient];
@@ -1210,7 +1228,7 @@ public class MQTT5Test extends MQTT5TestSupport {
                }
 
                for (int i = 0; i < resubscribeCount; i++) {
-                  connectSafely(client);
+                  connectSafely(client, options);
                   client.subscribe(subs);
                   disconnectSafely(client);
                }
@@ -1360,5 +1378,60 @@ public class MQTT5Test extends MQTT5TestSupport {
          // the client may already be disconnected as a result of the rejected publish
       }
       publisher.close();
+   }
+
+   /**
+    * A session's state must remain registered with the {@code MQTTStateManager} until its clean-up is complete. The
+    * lock on the state is what serializes the clean-up of a session with a client reconnecting using the same client
+    * ID. If the state is removed first then the reconnecting client gets a brand new state, its subscription work is
+    * no longer serialized with the clean-up still in flight, and the clean-up goes on to delete the subscription
+    * queues which the reconnected client just (re)created.
+    */
+   @Test
+   @Timeout(DEFAULT_TIMEOUT_SEC)
+   public void testSessionStateRemovedOnlyAfterCleanUp() throws Exception {
+      final String CLIENT_ID = RandomUtil.randomUUIDString();
+      final String TOPIC = getTopicName();
+      final CountDownLatch cleanUpStarted = new CountDownLatch(1);
+      final CountDownLatch allowCleanUp = new CountDownLatch(1);
+
+      server.registerBrokerPlugin(new ActiveMQServerQueuePlugin() {
+         @Override
+         public void beforeDestroyQueue(Queue queue, SecurityAuth session, boolean checkConsumerCount, boolean removeConsumers, boolean autoDeleteAddress) {
+            if (queue.getName().toString().startsWith(CLIENT_ID)) {
+               cleanUpStarted.countDown();
+               try {
+                  allowCleanUp.await(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
+               } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+               }
+            }
+         }
+      });
+
+      // a clean start means a session expiry interval of 0 which means the session is cleaned up on DISCONNECT
+      MqttClient client = createPahoClient(CLIENT_ID);
+      client.connect();
+      client.subscribe(TOPIC, AT_LEAST_ONCE);
+      assertTrue(getSessionStates().containsKey(CLIENT_ID));
+
+      // the clean-up triggered by the DISCONNECT will block while deleting the subscription queue
+      client.disconnect();
+      assertTrue(cleanUpStarted.await(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS), "session clean-up never started");
+
+      /*
+       * The session is now detached with a session expiry interval of 0 so the periodic session scan will try to
+       * remove its state, but it must not do so while the clean-up is still in flight.
+       */
+      try {
+         assertFalse(Wait.waitFor(() -> !getSessionStates().containsKey(CLIENT_ID), 1000, 50), "session state was removed before its clean-up completed");
+      } finally {
+         allowCleanUp.countDown();
+      }
+
+      Wait.assertTrue(() -> !getSessionStates().containsKey(CLIENT_ID), 2000, 50);
+      Wait.assertTrue(() -> getSubscriptionQueue(TOPIC, CLIENT_ID) == null, 2000, 50);
+
+      client.close();
    }
 }

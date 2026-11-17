@@ -48,7 +48,11 @@ public class MQTTSessionState {
 
    private static final Logger logger = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
 
-   private MQTTSession session;
+   /*
+    * Both the session and the attached flag are updated by a connecting client and read by, for example, the
+    * periodic session scan (on another thread) to decide whether a session can be cleaned up and removed.
+    */
+   private volatile MQTTSession session;
 
    private final String clientId;
 
@@ -68,7 +72,7 @@ public class MQTTSessionState {
     */
    protected PacketIdCache pubRecCache;
 
-   private boolean attached = false;
+   private volatile boolean attached = false;
 
    private long disconnectedTime = 0;
 

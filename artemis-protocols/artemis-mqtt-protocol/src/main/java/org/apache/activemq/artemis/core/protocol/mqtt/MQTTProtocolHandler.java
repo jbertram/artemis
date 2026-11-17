@@ -545,7 +545,14 @@ public class MQTTProtocolHandler extends ChannelInboundHandlerAdapter {
       MQTTConnection existingConnection = protocolManager.getStateManager().getConnectedClient(clientID);
       if (existingConnection != null) {
          if (protocolManager.isAllowLinkStealing()) {
-            MQTTSession existingSession = protocolManager.getStateManager().getSessionState(clientID).getSession();
+            /*
+             * Use a lookup which doesn't create a state here. Creating one would not only make the subsequent
+             * session-present check wrong, it would also mean the existing session is disconnected via its transport
+             * connection rather than its connection manager which is what serializes this new connection with the
+             * clean-up of the existing session.
+             */
+            MQTTSessionState existingState = protocolManager.getStateManager().getSessionStateIfExists(clientID);
+            MQTTSession existingSession = existingState != null ? existingState.getSession() : null;
             if (existingSession != null) {
                if (existingSession.getVersion() == MQTTVersion.MQTT_5) {
                   existingSession.getProtocolHandler().sendDisconnect(MQTTReasonCodes.SESSION_TAKEN_OVER);
