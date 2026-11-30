@@ -156,15 +156,8 @@ public class MQTTSession {
    }
 
    /**
-    * Clean up this session and then remove its state from the {@code MQTTStateManager}.
-    * <p>
-    * Both steps happen while holding the lock on the state because that lock is what serializes this clean-up with a
-    * client reconnecting using the same client ID. Removing the state before the clean-up is complete would allow the
-    * reconnecting client to get a brand new state which, in turn, would allow it to (re)create its subscription
-    * queues while this clean-up is still deleting those very same queues.
-    * <p>
-    * The state is only removed if it still belongs to *this* session since a client which reconnected while this
-    * clean-up was in flight may have taken it over already.
+    * Clean up this session and then remove its state from the {@code MQTTStateManager} holding the lock on the state
+    * for the duration of both steps. The state is only removed if it still belongs to *this* session.
     */
    private void cleanAndRemoveState() throws Exception {
       final MQTTSessionState sessionState = this.state;

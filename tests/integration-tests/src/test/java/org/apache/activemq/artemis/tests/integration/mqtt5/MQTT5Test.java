@@ -1381,11 +1381,7 @@ public class MQTT5Test extends MQTT5TestSupport {
    }
 
    /**
-    * A session's state must remain registered with the {@code MQTTStateManager} until its clean-up is complete. The
-    * lock on the state is what serializes the clean-up of a session with a client reconnecting using the same client
-    * ID. If the state is removed first then the reconnecting client gets a brand new state, its subscription work is
-    * no longer serialized with the clean-up still in flight, and the clean-up goes on to delete the subscription
-    * queues which the reconnected client just (re)created.
+    * A session's state must remain registered with the {@code MQTTStateManager} until its clean-up is complete.
     */
    @Test
    @Timeout(DEFAULT_TIMEOUT_SEC)

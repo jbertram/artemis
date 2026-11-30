@@ -146,18 +146,8 @@ public class MQTTStateManager {
       for (MQTTSessionState state : toRemove) {
          String clientId = state.getClientId();
          try {
-            /*
-             * Clean up the session *before* removing its state and hold the state's lock for the duration of both
-             * steps. The lock on the state is what serializes session clean-up with a client reconnecting using the
-             * same client ID. If the state were removed first then the reconnecting client would get a brand new
-             * state, its subscription work would no longer be serialized with the clean-up still in flight, and the
-             * clean-up would go on to delete the subscription queues which the reconnected client just (re)created.
-             */
             synchronized (state) {
-               /*
-                * The state may have been re-attached by a reconnecting client or already removed by the session's own
-                * clean-up while this scan was waiting for the lock.
-                */
+               // the state may have been re-attached or already removed while this scan was waiting for the lock
                if (state.isAttached() || sessionStates.get(clientId) != state) {
                   continue;
                }
@@ -170,7 +160,7 @@ public class MQTTStateManager {
                } else {
                   cleanDurableStateManually(clientId, state.getSubscriptionItems());
                }
-               // a client may have reconnected and taken over the state while it was being cleaned up
+               // a client may have taken over the state while it was being cleaned up
                if (!state.isAttached() && state.getSession() == session) {
                   removeSessionState(clientId, state);
                }
@@ -222,9 +212,7 @@ public class MQTTStateManager {
    }
 
    /**
-    * Remove the state for the specified client ID, but only if it is still mapped to the given state. A client which
-    * reconnects while the previous session is still being cleaned up may have already taken over the state (or
-    * created a new one), and that state must not be removed by the clean-up of the old session.
+    * Remove the state for the specified client ID, but only if it is still mapped to the given state.
     *
     * @return {@code true} if the state was removed
     */
