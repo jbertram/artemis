@@ -33,8 +33,7 @@ import org.apache.activemq.artemis.core.server.ActiveMQMessageBundle;
 import org.apache.activemq.artemis.spi.core.security.UserManagement;
 import org.apache.activemq.artemis.utils.StringUtil;
 import org.apache.commons.configuration2.PropertiesConfiguration;
-import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder;
-import org.apache.commons.configuration2.builder.fluent.Configurations;
+import org.apache.commons.configuration2.io.FileHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,8 +62,8 @@ public class PropertiesLoginModuleConfigurator implements UserManagement {
       ## limitations under the License.
       ## ---------------------------------------------------------------------------
       """;
-   private FileBasedConfigurationBuilder<PropertiesConfiguration> userBuilder;
-   private FileBasedConfigurationBuilder<PropertiesConfiguration> roleBuilder;
+   private FileHandler userFileHandler;
+   private FileHandler roleFileHandler;
    private PropertiesConfiguration userConfig;
    private PropertiesConfiguration roleConfig;
 
@@ -99,11 +98,15 @@ public class PropertiesLoginModuleConfigurator implements UserManagement {
                throw ActiveMQMessageBundle.BUNDLE.failedToLoadRoleFile(brokerEtc + roleFileName);
             }
 
-            Configurations configs = new Configurations();
-            userBuilder = configs.propertiesBuilder(userFile);
-            roleBuilder = configs.propertiesBuilder(roleFile);
-            userConfig = userBuilder.getConfiguration();
-            roleConfig = roleBuilder.getConfiguration();
+            userConfig = new PropertiesConfiguration();
+            userFileHandler = new FileHandler(userConfig);
+            userFileHandler.setFile(userFile);
+            userFileHandler.load();
+
+            roleConfig = new PropertiesConfiguration();
+            roleFileHandler = new FileHandler(roleConfig);
+            roleFileHandler.setFile(roleFile);
+            roleFileHandler.load();
 
             String roleHeader = roleConfig.getLayout().getHeaderComment();
             String userHeader = userConfig.getLayout().getHeaderComment();
@@ -172,8 +175,8 @@ public class PropertiesLoginModuleConfigurator implements UserManagement {
    public void save() throws Exception {
       ReloadableProperties.LOCK.writeLock().lock();
       try {
-         userBuilder.save();
-         roleBuilder.save();
+         userFileHandler.save();
+         roleFileHandler.save();
       } finally {
          ReloadableProperties.LOCK.writeLock().unlock();
       }

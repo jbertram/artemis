@@ -51,8 +51,10 @@
 		<feature prerequisite="true">wrap</feature>
 		<feature>transaction</feature>
 		<feature>netty-core</feature>
-		<bundle dependency="true">mvn:commons-beanutils/commons-beanutils/${commons.beanutils.version}</bundle>
-		<bundle dependency="true">mvn:commons-collections/commons-collections/${commons.collections.version}</bundle>
+		<bundle dependency="true">mvn:org.apache.commons/commons-beanutils2/${commons.beanutils.version}</bundle>
+		<bundle dependency="true">mvn:org.apache.commons/commons-collections4/${commons.collections4.version}</bundle>
+		<!-- required by commons-beanutils2, which unlike commons-beanutils 1.x imports org.apache.commons.lang3 -->
+		<bundle dependency="true">mvn:org.apache.commons/commons-lang3/${commons.lang.version}</bundle>
 
 		<bundle dependency="true">wrap:mvn:org.jgroups/jgroups/${jgroups.version}$Import-Package=org.jboss.byteman.*;resolution:=&quot;optional&quot;</bundle>
 	</feature>
@@ -72,7 +74,6 @@
 		<bundle dependency="true">mvn:org.apache.commons/commons-configuration2/${commons.config.version}</bundle>
 		<bundle dependency="true">mvn:commons-io/commons-io/${commons.io.version}</bundle>
 		<bundle dependency="true">mvn:org.apache.commons/commons-text/${commons.text.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.commons/commons-lang3/${commons.lang.version}</bundle>
 		<bundle dependency="true">mvn:org.jctools/jctools-core/${jctools.version}</bundle>
 		<bundle dependency="true">mvn:org.jctools/jctools-core-jdk11/${jctools.version}</bundle>
 		<bundle dependency="true">mvn:org.hdrhistogram/HdrHistogram/${hdrhistogram.version}</bundle>

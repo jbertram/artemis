@@ -151,17 +151,17 @@ import org.apache.activemq.artemis.utils.XMLUtil;
 import org.apache.activemq.artemis.utils.critical.CriticalAnalyzerPolicy;
 import org.apache.activemq.artemis.utils.sm.SecurityManagerShim;
 import org.apache.activemq.artemis.utils.uri.BeanSupport;
+import org.apache.activemq.artemis.utils.uri.EnumAwareConvertUtilsBean;
 import org.apache.activemq.artemis.utils.uri.FluentPropertyBeanIntrospectorWithIgnores;
 import org.apache.activemq.artemis.utils.uri.URISupport;
-import org.apache.commons.beanutils.BeanUtilsBean;
-import org.apache.commons.beanutils.ConvertUtilsBean;
-import org.apache.commons.beanutils.Converter;
-import org.apache.commons.beanutils.DynaBean;
-import org.apache.commons.beanutils.MappedPropertyDescriptor;
-import org.apache.commons.beanutils.MethodUtils;
-import org.apache.commons.beanutils.PropertyUtilsBean;
-import org.apache.commons.beanutils.expression.DefaultResolver;
-import org.apache.commons.beanutils.expression.Resolver;
+import org.apache.commons.beanutils2.BeanUtilsBean;
+import org.apache.commons.beanutils2.Converter;
+import org.apache.commons.beanutils2.DynaBean;
+import org.apache.commons.beanutils2.MappedPropertyDescriptor;
+import org.apache.commons.beanutils2.MethodUtils;
+import org.apache.commons.beanutils2.PropertyUtilsBean;
+import org.apache.commons.beanutils2.expression.DefaultResolver;
+import org.apache.commons.beanutils2.expression.Resolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -720,7 +720,7 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
 
    public void populateWithProperties(final Object target, final String propsId, Map<String, Object> beanProperties) throws InvocationTargetException, IllegalAccessException {
       CollectionAutoFillPropertiesUtil autoFillCollections = new CollectionAutoFillPropertiesUtil(getBrokerPropertiesRemoveValue(beanProperties));
-      BeanUtilsBean beanUtils = new BeanUtilsBean(new ConvertUtilsBean(), autoFillCollections) {
+      BeanUtilsBean beanUtils = new BeanUtilsBean(new EnumAwareConvertUtilsBean(), autoFillCollections) {
 
          // initialize the given property of the given bean with a new instance of the property class
          private Object initProperty(Object bean, String name) throws InvocationTargetException, IllegalAccessException, NoSuchMethodException {
@@ -916,14 +916,14 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
       autoFillCollections.setBeanUtilsBean(beanUtils);
       // nested property keys delimited by . and enclosed by '"' if they key's themselves contain dots
       beanUtils.getPropertyUtils().setResolver(new SurroundResolver(getBrokerPropertiesKeySurround(beanProperties)));
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             return (T) SimpleString.of(String.valueOf(value));
          }
       }, SimpleString.class);
 
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             NamedPropertyConfiguration instance = new NamedPropertyConfiguration();
@@ -933,7 +933,7 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
          }
       }, NamedPropertyConfiguration.class);
 
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             //we only care about DATABASE type as it is the only one used
@@ -944,7 +944,7 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
          }
       }, StoreConfiguration.class);
 
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             List<String> convertedValue = new ArrayList<>();
@@ -955,7 +955,7 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
          }
       }, java.util.List.class);
 
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             Set convertedValue = new HashSet();
@@ -966,7 +966,7 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
          }
       }, java.util.Set.class);
 
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             Map convertedValue = new HashMap();
@@ -984,14 +984,14 @@ public class ConfigurationImpl extends javax.security.auth.login.Configuration i
       }, java.util.Map.class);
 
       // support 25K or 25m etc like xml config
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             return (T) (Long) ByteUtil.convertTextBytes(String.valueOf(value));
          }
       }, Long.TYPE);
 
-      beanUtils.getConvertUtils().register(new Converter() {
+      beanUtils.getConvertUtils().register(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             HAPolicyConfiguration.TYPE haPolicyType =

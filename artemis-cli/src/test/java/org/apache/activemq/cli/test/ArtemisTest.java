@@ -101,8 +101,7 @@ import org.apache.activemq.artemis.utils.TableOut;
 import org.apache.activemq.artemis.utils.Wait;
 import org.apache.activemq.artemis.utils.XmlProvider;
 import org.apache.commons.configuration2.PropertiesConfiguration;
-import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder;
-import org.apache.commons.configuration2.builder.fluent.Configurations;
+import org.apache.commons.configuration2.io.FileHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -2366,9 +2365,10 @@ public class ArtemisTest extends CliTestBase {
             assertTrue(server.getStorageManager().getPersistedRoles().get(user).getRoles().contains(r));
          }
       } else {
-         Configurations configs = new Configurations();
-         FileBasedConfigurationBuilder<PropertiesConfiguration> roleBuilder = configs.propertiesBuilder(roleFile);
-         PropertiesConfiguration roleConfig = roleBuilder.getConfiguration();
+         PropertiesConfiguration roleConfig = new PropertiesConfiguration();
+         FileHandler roleFileHandler = new FileHandler(roleConfig);
+         roleFileHandler.setFile(roleFile);
+         roleFileHandler.load();
 
          for (String r : roles) {
             String storedUsers = (String) roleConfig.getProperty(r);
@@ -2389,9 +2389,10 @@ public class ArtemisTest extends CliTestBase {
       if (basicSecurityManager) {
          result = server.getStorageManager().getPersistedUsers().get(user).getPassword();
       } else {
-         Configurations configs = new Configurations();
-         FileBasedConfigurationBuilder<PropertiesConfiguration> userBuilder = configs.propertiesBuilder(userFile);
-         PropertiesConfiguration userConfig = userBuilder.getConfiguration();
+         PropertiesConfiguration userConfig = new PropertiesConfiguration();
+         FileHandler userFileHandler = new FileHandler(userConfig);
+         userFileHandler.setFile(userFile);
+         userFileHandler.load();
          result = (String) userConfig.getProperty(user);
       }
       return result;

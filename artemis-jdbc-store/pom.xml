@@ -53,8 +53,8 @@
          <artifactId>artemis-core-client</artifactId>
       </dependency>
       <dependency>
-         <groupId>commons-beanutils</groupId>
-         <artifactId>commons-beanutils</artifactId>
+         <groupId>org.apache.commons</groupId>
+         <artifactId>commons-beanutils2</artifactId>
       </dependency>
 
       <!-- Default DataSource for database -->

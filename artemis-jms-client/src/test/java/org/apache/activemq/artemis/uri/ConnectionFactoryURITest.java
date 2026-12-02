@@ -57,7 +57,7 @@ import org.apache.activemq.artemis.jms.client.ActiveMQXATopicConnectionFactory;
 import org.apache.activemq.artemis.api.config.ServerLocatorConfigTestAccessor;
 import org.apache.activemq.artemis.tests.util.ArtemisTestCase;
 import org.apache.activemq.artemis.utils.RandomUtil;
-import org.apache.commons.beanutils.BeanUtilsBean;
+import org.apache.commons.beanutils2.BeanUtilsBean;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -16,7 +16,9 @@
  */
 package org.apache.activemq.artemis.core.persistence.impl.journal;
 
+import java.util.ArrayDeque;
 import java.util.LinkedList;
+import java.util.Queue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
 import java.util.concurrent.atomic.AtomicLongFieldUpdater;
@@ -29,9 +31,6 @@ import org.apache.activemq.artemis.core.journal.impl.SimpleWaitIOCallback;
 import org.apache.activemq.artemis.core.persistence.OperationContext;
 import org.apache.activemq.artemis.core.server.ActiveMQServerLogger;
 import org.apache.activemq.artemis.utils.ExecutorFactory;
-import org.apache.commons.collections.Buffer;
-import org.apache.commons.collections.BufferUtils;
-import org.apache.commons.collections.buffer.CircularFifoBuffer;
 
 /**
  * Each instance of OperationContextImpl is associated with an executor (usually an ordered Executor).
@@ -134,8 +133,10 @@ public class OperationContextImpl implements OperationContext {
    private static int maxDebugTrackers = Integer.parseInt(
       System.getProperty("ARTEMIS_OPCONTEXT_MAX_DEBUG_TRACKERS", "0"));
 
-   private Buffer debugTrackers = OperationContextImpl.maxDebugTrackers > 0 ?
-      BufferUtils.synchronizedBuffer(new CircularFifoBuffer(OperationContextImpl.maxDebugTrackers)) : null;
+   private final int debugTrackersCapacity = OperationContextImpl.maxDebugTrackers;
+
+   private final Queue<Exception> debugTrackers = debugTrackersCapacity > 0 ?
+      new ArrayDeque<>(debugTrackersCapacity) : null;
 
    protected static int getMaxDebugTrackers() {
       return OperationContextImpl.maxDebugTrackers;
@@ -145,8 +146,20 @@ public class OperationContextImpl implements OperationContext {
       OperationContextImpl.maxDebugTrackers = maxDebugTrackers;
    }
 
-   protected Buffer getDebugTrackers() {
+   protected Queue<Exception> getDebugTrackers() {
       return debugTrackers;
+   }
+
+   /**
+    * Append a debug tracker, evicting the oldest one once the configured capacity is reached.
+    */
+   private void addDebugTracker(Exception tracker) {
+      synchronized (debugTrackers) {
+         if (debugTrackers.size() == debugTrackersCapacity) {
+            debugTrackers.poll();
+         }
+         debugTrackers.add(tracker);
+      }
    }
 
    public OperationContextImpl(final Executor executor) {
@@ -169,7 +182,7 @@ public class OperationContextImpl implements OperationContext {
    public void storeLineUp() {
       long storeLineUpValue = STORE_LINEUP_UPDATER.incrementAndGet(this);
       if (debugTrackers != null) {
-         debugTrackers.add(new Exception(">" + storeLineUpValue));
+         addDebugTracker(new Exception(">" + storeLineUpValue));
       }
    }
 
@@ -278,7 +291,7 @@ public class OperationContextImpl implements OperationContext {
       this.stored++;
 
       if (debugTrackers != null) {
-         debugTrackers.add(new Exception("<" + stored));
+         addDebugTracker(new Exception("<" + stored));
       }
 
       checkTasks();

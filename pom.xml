@@ -97,11 +97,11 @@
       <commons.lang.version>3.22.0</commons.lang.version>
       <activemq5-version>5.19.12</activemq5-version>
       <hsqldb.version>2.7.4</hsqldb.version>
-      <commons.beanutils.version>1.11.0</commons.beanutils.version>
+      <commons.beanutils.version>2.0.0-M2</commons.beanutils.version>
       <commons.logging.version>1.4.0</commons.logging.version>
       <commons.dbcp2.version>2.14.0</commons.dbcp2.version>
       <commons.pool2.version>2.13.1</commons.pool2.version>
-      <commons.collections.version>3.2.2</commons.collections.version>
+      <commons.collections4.version>4.5.0</commons.collections4.version>
       <commons.text.version>1.15.0</commons.text.version>
       <commons.io.version>2.22.0</commons.io.version>
       <commons.codec.version>1.23.0</commons.codec.version>

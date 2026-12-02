@@ -28,13 +28,17 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-import org.apache.commons.beanutils.BeanUtilsBean;
-import org.apache.commons.beanutils.ConversionException;
-import org.apache.commons.beanutils.Converter;
+import org.apache.commons.beanutils2.BeanUtilsBean;
+import org.apache.commons.beanutils2.ConversionException;
+import org.apache.commons.beanutils2.Converter;
+import org.apache.commons.beanutils2.PropertyUtilsBean;
 
 public class BeanSupport {
 
-   private static final BeanUtilsBean beanUtils = new BeanUtilsBean();
+   // NOTE: the single-argument BeanUtilsBean(ConvertUtilsBean) constructor discards its argument in BeanUtils
+   // 2.0.0-M2, so the two-argument constructor has to be used for the ConvertUtilsBean to actually take effect.
+   private static final BeanUtilsBean beanUtils =
+      new BeanUtilsBean(new EnumAwareConvertUtilsBean(), new PropertyUtilsBean());
    private static final Map<Converter, Class> customConverters = new HashMap<>();
 
    static {
@@ -42,7 +46,7 @@ public class BeanSupport {
       beanUtils.getPropertyUtils().addBeanIntrospector(new FluentPropertyBeanIntrospectorWithIgnores());
 
       // generic converter from String to enum type via valueOf with no default
-      registerConverter(new Converter() {
+      registerConverter(new Converter<Object>() {
          @Override
          public <T> T convert(Class<T> type, Object value) {
             if (value == null) {

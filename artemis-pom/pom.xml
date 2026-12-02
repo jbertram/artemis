@@ -146,13 +146,6 @@
          </dependency>
 
          <dependency>
-            <groupId>commons-collections</groupId>
-            <artifactId>commons-collections-testframework</artifactId>
-            <version>${commons.collections.version}</version>
-            <!-- License: Apache 2.0 -->
-         </dependency>
-
-         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
             <version>${mockito.version}</version>
@@ -315,12 +308,6 @@
             <artifactId>jakarta.resource-api</artifactId>
             <version>${jakarta.resource-api.version}</version>
             <!-- License: EPL 2.0 -->
-         </dependency>
-         <dependency>
-            <groupId>commons-collections</groupId>
-            <artifactId>commons-collections</artifactId>
-            <version>${commons.collections.version}</version>
-            <!-- License: Apache 2.0 -->
          </dependency>
          <dependency>
             <groupId>org.apache.commons</groupId>
@@ -640,17 +627,25 @@
 
          <!-- for URL reflection. Using Populate on URI Factory at artemis-commons -->
          <dependency>
-            <groupId>commons-beanutils</groupId>
-            <artifactId>commons-beanutils</artifactId>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-beanutils2</artifactId>
             <version>${commons.beanutils.version}</version>
             <!-- License: Apache 2.0 -->
          </dependency>
 
-         <!-- needed by commons-beanutils-->
+         <!-- needed by commons-beanutils2-->
          <dependency>
             <groupId>commons-logging</groupId>
             <artifactId>commons-logging</artifactId>
             <version>${commons.logging.version}</version>
+            <!-- License: Apache 2.0 -->
+         </dependency>
+
+         <!-- needed by commons-beanutils2-->
+         <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-collections4</artifactId>
+            <version>${commons.collections4.version}</version>
             <!-- License: Apache 2.0 -->
          </dependency>
 

@@ -18,7 +18,7 @@ package org.apache.activemq.artemis.jdbc.store.drivers;
 
 import org.apache.activemq.artemis.journal.ActiveMQJournalLogger;
 import org.apache.activemq.artemis.utils.ClassloadingUtil;
-import org.apache.commons.beanutils.BeanUtilsBean;
+import org.apache.commons.beanutils2.BeanUtilsBean;
 
 import javax.sql.DataSource;
 import java.util.Map;

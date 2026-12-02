@@ -21,12 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import javax.security.auth.Subject;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import org.apache.activemq.artemis.spi.core.protocol.RemotingConnection;
 import org.apache.activemq.artemis.spi.core.remoting.Connection;
 import org.apache.activemq.artemis.spi.core.security.jaas.RolePrincipal;
-import org.apache.commons.collections.set.ListOrderedSet;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -179,7 +180,7 @@ public class KeyResolverTest {
 
       assertEquals(KeyResolver.NULL_KEY_VALUE, keyResolver.resolve(connection, null, null));
 
-      Set<RolePrincipal> rolePrincipals = new ListOrderedSet();
+      Set<RolePrincipal> rolePrincipals = new LinkedHashSet<>();
       Mockito.when(subject.getPrincipals(RolePrincipal.class)).thenReturn(rolePrincipals);
 
       assertEquals(KeyResolver.NULL_KEY_VALUE, keyResolver.resolve(connection, null, null));
