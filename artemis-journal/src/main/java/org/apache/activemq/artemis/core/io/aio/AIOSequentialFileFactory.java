@@ -287,6 +287,8 @@ public final class AIOSequentialFileFactory extends AbstractSequentialFileFactor
       if (running.compareAndSet(false, true)) {
          super.start();
 
+         buffersControl.start();
+
          this.libaioContext = new LibaioContext(maxIO, true, dataSync);
 
          this.running.set(true);
@@ -533,6 +535,13 @@ public final class AIOSequentialFileFactory extends AbstractSequentialFileFactor
 
             return buffer;
          }
+      }
+
+      // Re-enable buffer reuse when the same factory is started again,
+      // e.g. after ReplicationEndpoint restarts the journal following initial synchronization.
+      public synchronized void start() {
+         stopped = false;
+         bufferReuseLastTime = System.currentTimeMillis();
       }
 
       public synchronized void stop() {
