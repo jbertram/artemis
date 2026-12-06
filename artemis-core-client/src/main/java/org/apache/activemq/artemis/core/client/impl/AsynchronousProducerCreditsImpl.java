@@ -51,12 +51,13 @@ public class AsynchronousProducerCreditsImpl extends AbstractProducerCreditsImpl
             if (arriving == 0) {
                logger.debug("Starve credits counter balance");
                starveRequest = starveRequest();
+               registerCreditRequest(starveRequest);
             }
          }
       }
 
       if (starveRequest > 0) {
-         requestCredits(starveRequest);
+         sendCreditRequest(starveRequest);
       }
    }
 
