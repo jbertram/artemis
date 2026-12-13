@@ -484,7 +484,7 @@ public class JournalPendingMessageTest extends AbstractPersistentStatTestSupport
       c.close();
 
       // consume messages for sub1
-      consumeDurableTestMessages(connection, "sub1", 200, publishedMessageSize);
+      consumeDurableTestMessages(connection, "sub1", 200, publishedMessageSize, true);
       verifyPendingStats(defaultTopicName, 0, publishedMessageSize.get());
       verifyPendingDurableStats(defaultTopicName, 0, publishedMessageSize.get());
 
@@ -563,7 +563,12 @@ public class JournalPendingMessageTest extends AbstractPersistentStatTestSupport
 
    protected void consumeDurableTestMessages(Connection connection, String sub, int size,
          AtomicLong publishedMessageSize) throws Exception {
-      consumeDurableTestMessages(connection, sub, size, defaultTopicName, publishedMessageSize);
+      consumeDurableTestMessages(connection, sub, size, defaultTopicName, publishedMessageSize, false);
+   }
+
+   protected void consumeDurableTestMessages(Connection connection, String sub, int size,
+         AtomicLong publishedMessageSize, boolean shared) throws Exception {
+      consumeDurableTestMessages(connection, sub, size, defaultTopicName, publishedMessageSize, shared);
    }
 
    protected void publishTestMessagesDurable(Connection connection, String[] subNames, int publishSize,

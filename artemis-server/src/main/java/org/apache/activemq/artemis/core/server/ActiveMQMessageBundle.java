@@ -559,4 +559,7 @@ public interface ActiveMQMessageBundle {
 
    @Message(id = 229265, value = "Connection closed because the credentials for user {} could no longer be validated")
    ActiveMQSecurityException connectionClosedOnReauthenticationFailure(String user);
+
+   @Message(id = 229266, value = "Queue {} already exists as an unshared durable subscription")
+   ActiveMQIllegalStateException queueSubscriptionBelongsToDifferentSharedState(SimpleString queueName);
 }

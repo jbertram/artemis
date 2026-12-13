@@ -191,6 +191,8 @@ public interface ClientSession extends XAResource, AutoCloseable {
       Boolean isEnabled();
 
       Boolean isConfigurationManaged();
+
+      Boolean isShared();
    }
 
    // Lifecycle operations ------------------------------------------

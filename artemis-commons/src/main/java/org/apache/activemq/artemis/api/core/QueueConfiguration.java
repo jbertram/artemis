@@ -113,6 +113,7 @@ public class QueueConfiguration implements Serializable {
    private Boolean _transient;
    private Boolean autoCreated;
    private Boolean fqqn;
+   private Boolean shared;
 
    /**
     * Instance factory which invokes {@link #setName(SimpleString)}
@@ -187,6 +188,7 @@ public class QueueConfiguration implements Serializable {
       _transient = o._transient;
       autoCreated = o.autoCreated;
       fqqn = o.fqqn;
+      shared = o.shared;
    }
 
    /**
@@ -650,6 +652,23 @@ public class QueueConfiguration implements Serializable {
    }
 
    /**
+    * Whether this queue was created to back a JMS shared (durable or non-durable) subscription, i.e. via
+    * {@code ServerSessionImpl#createSharedQueue(QueueConfiguration)}. This is determined by the server based on
+    * which API was invoked to create the queue; it is not configurable by clients and is not sent over the wire as
+    * part of queue creation.
+    * <p>
+    * defaults to {@code false}
+    */
+   public Boolean isShared() {
+      return Objects.requireNonNullElse(shared, false);
+   }
+
+   public QueueConfiguration setShared(Boolean shared) {
+      this.shared = shared;
+      return this;
+   }
+
+   /**
     * defaults to {@code false}
     */
    public Boolean isTemporary() {
@@ -903,7 +922,8 @@ public class QueueConfiguration implements Serializable {
              Objects.equals(internal, other.internal) &&
              Objects.equals(_transient, other._transient) &&
              Objects.equals(autoCreated, other.autoCreated) &&
-             Objects.equals(fqqn, other.fqqn);
+             Objects.equals(fqqn, other.fqqn) &&
+             Objects.equals(shared, other.shared);
    }
 
    public boolean isMirrorQueue() {
@@ -917,7 +937,7 @@ public class QueueConfiguration implements Serializable {
                           lastValueKey, nonDestructive, purgeOnNoConsumers, enabled, consumersBeforeDispatch,
                           delayBeforeDispatch, consumerPriority, autoDelete, autoDeleteDelay, autoDeleteMessageCount,
                           ringSize, configurationManaged, temporary, autoCreateAddress, internal, _transient,
-                          autoCreated, fqqn);
+                          autoCreated, fqqn, shared);
    }
 
    @Override
@@ -954,6 +974,7 @@ public class QueueConfiguration implements Serializable {
          + ", internal=" + internal
          + ", transient=" + _transient
          + ", autoCreated=" + autoCreated
-         + ", fqqn=" + fqqn + ']';
+         + ", fqqn=" + fqqn
+         + ", shared=" + shared + ']';
    }
 }

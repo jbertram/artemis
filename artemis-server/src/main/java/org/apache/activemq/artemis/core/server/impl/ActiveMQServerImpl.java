@@ -2482,7 +2482,12 @@ public class ActiveMQServerImpl implements ActiveMQServer {
                                          .setTemporary(!queueConfiguration.isDurable())
                                          .setTransient(!queueConfiguration.isDurable())
                                          .setAutoCreated(false)
+                                         .setShared(true)
                                          .setAutoCreateAddress(true), true);
+
+      if (!Boolean.TRUE.equals(queue.getQueueConfiguration().isShared())) {
+         throw ActiveMQMessageBundle.BUNDLE.queueSubscriptionBelongsToDifferentSharedState(queueConfiguration.getName());
+      }
 
       if (!queue.getAddress().equals(queueConfiguration.getAddress())) {
          throw ActiveMQMessageBundle.BUNDLE.queueSubscriptionBelongsToDifferentAddress(queueConfiguration.getName());

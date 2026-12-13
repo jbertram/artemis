@@ -338,6 +338,11 @@ public class DefaultSenderController implements SenderController {
                String pubId = protonSender.getName();
                queue = createQueueName(connection.isUseCoreSubscriptionNaming(), clientId, pubId, shared, global, false);
                QueueQueryResult result = sessionSPI.queueQuery(queue, routingTypeToUse, false);
+               if (result.isExists() && !result.isConfigurationManaged() && shared != Boolean.TRUE.equals(result.isShared())) {
+                  throw new ActiveMQAMQPIllegalStateException("Unable to create " + (shared ? "shared" : "unshared") +
+                     " durable subscription '" + pubId + "' since a" + (shared ? "n unshared" : " shared") +
+                     " durable subscription of the same name already exists");
+               }
                if (result.isExists()) {
                   /*
                    * If a client attaches to an existing durable subscription with a different filter or address then

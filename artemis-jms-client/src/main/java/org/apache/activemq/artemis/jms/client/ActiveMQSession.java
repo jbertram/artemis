@@ -849,6 +849,10 @@ public class ActiveMQSession implements QueueSession, TopicSession {
 
          QueueQuery subResponse = session.queueQuery(queueName);
 
+         if (subResponse.isExists() && !Boolean.TRUE.equals(subResponse.isShared()) && !Boolean.TRUE.equals(subResponse.isConfigurationManaged())) {
+            throw new JMSException("Unable to create shared " + (durability == ConsumerDurability.DURABLE ? "durable " : "") + "subscription '" + subscriptionName + "' since an unshared durable subscription of the same name already exists");
+         }
+
          if ((!subResponse.isExists() || !Objects.equals(subResponse.getAddress(), dest.getSimpleAddress()) || !Objects.equals(subResponse.getFilterString(), coreFilterString)) && !Boolean.TRUE.equals(subResponse.isConfigurationManaged())) {
             try {
                createSharedQueue(dest, RoutingType.MULTICAST, queueName, coreFilterString, durability == ConsumerDurability.DURABLE, response);
@@ -974,6 +978,10 @@ public class ActiveMQSession implements QueueSession, TopicSession {
                   createQueue(dest, RoutingType.MULTICAST, queueName, coreFilterString, true, false, response);
                } else {
                   // Already exists
+                  if (Boolean.TRUE.equals(subResponse.isShared()) && !Boolean.TRUE.equals(subResponse.isConfigurationManaged())) {
+                     throw new JMSException("Unable to create unshared durable subscription '" + subscriptionName + "' since a shared durable subscription of the same name already exists");
+                  }
+
                   if (subResponse.getConsumerCount() > 0) {
                      throw new IllegalStateException("Cannot create a subscriber on the durable subscription since it already has subscriber(s)");
                   }

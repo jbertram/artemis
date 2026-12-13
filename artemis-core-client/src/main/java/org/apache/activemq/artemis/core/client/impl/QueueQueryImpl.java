@@ -80,6 +80,7 @@ public class QueueQueryImpl implements ClientSession.QueueQuery {
 
    private final Boolean configurationManaged;
 
+   private final Boolean shared;
 
    private final Integer defaultConsumerWindowSize;
 
@@ -199,6 +200,40 @@ public class QueueQueryImpl implements ClientSession.QueueQuery {
                          final Long ringSize,
                          final Boolean enabled,
                          final Boolean configurationManaged) {
+      this(durable, temporary, consumerCount, messageCount, filterString, address, name, exists, autoCreateQueues, maxConsumers, autoCreated, purgeOnNoConsumers, routingType, exclusive, groupRebalance, groupRebalancePauseDispatch, groupBuckets, groupFirstKey, lastValue, lastValueKey, nonDestructive, consumersBeforeDispatch, delayBeforeDispatch, autoDelete, autoDeleteDelay, autoDeleteMessageCount, defaultConsumerWindowSize, ringSize, enabled, configurationManaged, null);
+   }
+
+   public QueueQueryImpl(final boolean durable,
+                         final boolean temporary,
+                         final int consumerCount,
+                         final long messageCount,
+                         final SimpleString filterString,
+                         final SimpleString address,
+                         final SimpleString name,
+                         final boolean exists,
+                         final boolean autoCreateQueues,
+                         final int maxConsumers,
+                         final boolean autoCreated,
+                         final boolean purgeOnNoConsumers,
+                         final RoutingType routingType,
+                         final Boolean exclusive,
+                         final Boolean groupRebalance,
+                         final Boolean groupRebalancePauseDispatch,
+                         final Integer groupBuckets,
+                         final SimpleString groupFirstKey,
+                         final Boolean lastValue,
+                         final SimpleString lastValueKey,
+                         final Boolean nonDestructive,
+                         final Integer consumersBeforeDispatch,
+                         final Long delayBeforeDispatch,
+                         final Boolean autoDelete,
+                         final Long autoDeleteDelay,
+                         final Long autoDeleteMessageCount,
+                         final Integer defaultConsumerWindowSize,
+                         final Long ringSize,
+                         final Boolean enabled,
+                         final Boolean configurationManaged,
+                         final Boolean shared) {
       this.durable = durable;
       this.temporary = temporary;
       this.consumerCount = consumerCount;
@@ -229,6 +264,7 @@ public class QueueQueryImpl implements ClientSession.QueueQuery {
       this.ringSize = ringSize;
       this.enabled = enabled;
       this.configurationManaged = configurationManaged;
+      this.shared = shared;
    }
 
    @Override
@@ -379,6 +415,11 @@ public class QueueQueryImpl implements ClientSession.QueueQuery {
    @Override
    public Boolean isConfigurationManaged() {
       return configurationManaged;
+   }
+
+   @Override
+   public Boolean isShared() {
+      return shared;
    }
 }
 

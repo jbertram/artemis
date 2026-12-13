@@ -22,10 +22,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import javax.jms.Connection;
 import javax.jms.JMSConsumer;
 import javax.jms.JMSContext;
+import javax.jms.JMSException;
 import javax.jms.JMSProducer;
 import javax.jms.JMSRuntimeException;
+import javax.jms.MessageConsumer;
+import javax.jms.Session;
 import javax.jms.Topic;
 
 import org.apache.activemq.artemis.api.core.SimpleString;
@@ -246,6 +250,40 @@ public class SharedConsumerTest extends JMSTestBase {
          }
       } finally {
          context.close();
+      }
+   }
+
+   @Test
+   public void sharedDurableSubCannotReuseUnsharedDurableSubName() throws Exception {
+      Connection connection = createConnection();
+      connection.setClientID("myClientID");
+      Session session = connection.createSession();
+
+      MessageConsumer unshared = session.createDurableSubscriber(topic1, "sub1");
+      unshared.close();
+
+      try {
+         session.createSharedDurableConsumer(topic1, "sub1");
+         fail("expected JMSException since the durable subscription is already unshared");
+      } catch (JMSException e) {
+         // pass
+      }
+   }
+
+   @Test
+   public void unsharedDurableSubCannotReuseSharedDurableSubName() throws Exception {
+      Connection connection = createConnection();
+      connection.setClientID("myClientID");
+      Session session = connection.createSession();
+
+      MessageConsumer shared = session.createSharedDurableConsumer(topic1, "sub1");
+      shared.close();
+
+      try {
+         session.createDurableSubscriber(topic1, "sub1");
+         fail("expected JMSException since the durable subscription is already shared");
+      } catch (JMSException e) {
+         // pass
       }
    }
 }

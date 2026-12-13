@@ -33,7 +33,6 @@ import javax.jms.QueueSession;
 import javax.jms.Session;
 import javax.jms.Topic;
 import javax.jms.TopicSession;
-import javax.jms.TopicSubscriber;
 
 import org.apache.activemq.artemis.api.core.ActiveMQException;
 import org.apache.activemq.artemis.jms.client.ActiveMQBytesMessage;
@@ -100,13 +99,19 @@ public abstract class AbstractPersistentStatTestSupport extends JMSTestBase {
 
    protected void consumeDurableTestMessages(Connection connection, String sub, int size, String topicName,
          AtomicLong publishedMessageSize) throws Exception {
+      consumeDurableTestMessages(connection, sub, size, topicName, publishedMessageSize, false);
+   }
+
+   protected void consumeDurableTestMessages(Connection connection, String sub, int size, String topicName,
+         AtomicLong publishedMessageSize, boolean shared) throws Exception {
 
 
       Session session = connection.createSession(false, QueueSession.AUTO_ACKNOWLEDGE);
       Topic topic = session.createTopic(topicName);
 
       try {
-         TopicSubscriber consumer = session.createDurableSubscriber(topic, sub);
+         MessageConsumer consumer = shared ? session.createSharedDurableConsumer(topic, sub) :
+            session.createDurableSubscriber(topic, sub);
          for (int i = 0; i < size; i++) {
             ActiveMQMessage message = (ActiveMQMessage) consumer.receive();
             if (publishedMessageSize != null) {

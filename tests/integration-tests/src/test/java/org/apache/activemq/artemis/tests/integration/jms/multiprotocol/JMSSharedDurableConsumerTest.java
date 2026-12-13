@@ -16,6 +16,18 @@
  */
 package org.apache.activemq.artemis.tests.integration.jms.multiprotocol;
 
+import org.apache.activemq.artemis.api.core.SimpleString;
+import org.apache.activemq.artemis.core.server.ActiveMQServer;
+import org.apache.activemq.artemis.core.server.impl.QueueImpl;
+import org.apache.activemq.artemis.tests.extensions.parameterized.Parameter;
+import org.apache.activemq.artemis.tests.extensions.parameterized.ParameterizedTestExtension;
+import org.apache.activemq.artemis.tests.extensions.parameterized.Parameters;
+import org.apache.activemq.artemis.tests.util.Wait;
+import org.apache.activemq.artemis.utils.RandomUtil;
+import org.junit.jupiter.api.TestTemplate;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.ExtendWith;
+
 import javax.jms.Connection;
 import javax.jms.DeliveryMode;
 import javax.jms.JMSException;
@@ -28,21 +40,11 @@ import javax.jms.Topic;
 import java.util.Arrays;
 import java.util.Collection;
 
-import org.apache.activemq.artemis.api.core.SimpleString;
-import org.apache.activemq.artemis.core.server.ActiveMQServer;
-import org.apache.activemq.artemis.core.server.impl.QueueImpl;
-import org.apache.activemq.artemis.tests.extensions.parameterized.Parameter;
-import org.apache.activemq.artemis.tests.extensions.parameterized.ParameterizedTestExtension;
-import org.apache.activemq.artemis.tests.extensions.parameterized.Parameters;
-import org.apache.activemq.artemis.tests.util.Wait;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ExtendWith(ParameterizedTestExtension.class)
@@ -102,6 +104,62 @@ public class JMSSharedDurableConsumerTest extends MultiprotocolJMSClientTestSupp
          connection1.close();
          connection2.close();
       }
+   }
+
+   private void testUnsharedThenSharedDurableSubConflict(Connection connection, String subName) throws Exception {
+      try {
+         Session unsharedSubSession = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
+         Topic topic = unsharedSubSession.createTopic(getTopicName());
+         MessageConsumer unsharedSubConsumer = unsharedSubSession.createDurableSubscriber(topic, subName);
+         unsharedSubConsumer.close();
+
+         Session sharedSubSession = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
+         assertThrows(JMSException.class, () -> sharedSubSession.createSharedDurableConsumer(topic, subName), "expected JMSException since the durable subscription is already unshared");
+
+         unsharedSubSession.unsubscribe(subName);
+      } finally {
+         connection.close();
+      }
+   }
+
+   private void testSharedThenUnsharedDurableSubConflict(Connection connection, String subName) throws Exception {
+      try {
+         Session sharedSubSession = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
+         Topic topic = sharedSubSession.createTopic(getTopicName());
+         MessageConsumer sharedSubConsumer = sharedSubSession.createSharedDurableConsumer(topic, subName);
+         sharedSubConsumer.close();
+
+         Session unsharedSubSession = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
+         assertThrows(JMSException.class, () -> unsharedSubSession.createDurableSubscriber(topic, subName), "expected JMSException since the durable subscription is already shared");
+
+         sharedSubSession.unsubscribe(subName);
+      } finally {
+         connection.close();
+      }
+   }
+
+   @TestTemplate
+   @Timeout(30)
+   public void testUnsharedThenSharedDurableSubConflictAMQP() throws Exception {
+      testUnsharedThenSharedDurableSubConflict(createConnection(RandomUtil.randomUUIDString()), RandomUtil.randomUUIDString());
+   }
+
+   @TestTemplate
+   @Timeout(30)
+   public void testSharedThenUnsharedDurableSubConflictAMQP() throws Exception {
+      testSharedThenUnsharedDurableSubConflict(createConnection(RandomUtil.randomUUIDString()), RandomUtil.randomUUIDString());
+   }
+
+   @TestTemplate
+   @Timeout(30)
+   public void testUnsharedThenSharedDurableSubConflictCore() throws Exception {
+      testUnsharedThenSharedDurableSubConflict(createCoreConnection(RandomUtil.randomUUIDString()), RandomUtil.randomUUIDString());
+   }
+
+   @TestTemplate
+   @Timeout(30)
+   public void testSharedThenUnsharedDurableSubConflictCore() throws Exception {
+      testSharedThenUnsharedDurableSubConflict(createCoreConnection(RandomUtil.randomUUIDString()), RandomUtil.randomUUIDString());
    }
 
    @TestTemplate

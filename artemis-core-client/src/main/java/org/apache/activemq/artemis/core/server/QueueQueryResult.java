@@ -176,4 +176,8 @@ public class QueueQueryResult {
    public Boolean isConfigurationManaged() {
       return config.isConfigurationManaged();
    }
+
+   public Boolean isShared() {
+      return config.isShared();
+   }
 }

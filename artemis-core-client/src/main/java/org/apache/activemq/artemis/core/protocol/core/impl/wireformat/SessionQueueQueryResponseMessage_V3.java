@@ -70,12 +70,14 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
 
    private Boolean configurationManaged;
 
+   private Boolean shared;
+
    public SessionQueueQueryResponseMessage_V3(final QueueQueryResult result) {
-      this(result.getName(), result.getAddress(), result.isDurable(), result.isTemporary(), result.getFilterString(), result.getConsumerCount(), result.getMessageCount(), result.isExists(), result.isAutoCreateQueues(), result.isAutoCreated(), result.isPurgeOnNoConsumers(), result.getRoutingType(), result.getMaxConsumers(), result.isExclusive(), result.isGroupRebalance(), result.isGroupRebalancePauseDispatch(), result.getGroupBuckets(), result.getGroupFirstKey(), result.isLastValue(), result.getLastValueKey(), result.isNonDestructive(), result.getConsumersBeforeDispatch(), result.getDelayBeforeDispatch(), result.isAutoDelete(), result.getAutoDeleteDelay(), result.getAutoDeleteMessageCount(), result.getDefaultConsumerWindowSize(), result.getRingSize(), result.isEnabled(), result.isConfigurationManaged());
+      this(result.getName(), result.getAddress(), result.isDurable(), result.isTemporary(), result.getFilterString(), result.getConsumerCount(), result.getMessageCount(), result.isExists(), result.isAutoCreateQueues(), result.isAutoCreated(), result.isPurgeOnNoConsumers(), result.getRoutingType(), result.getMaxConsumers(), result.isExclusive(), result.isGroupRebalance(), result.isGroupRebalancePauseDispatch(), result.getGroupBuckets(), result.getGroupFirstKey(), result.isLastValue(), result.getLastValueKey(), result.isNonDestructive(), result.getConsumersBeforeDispatch(), result.getDelayBeforeDispatch(), result.isAutoDelete(), result.getAutoDeleteDelay(), result.getAutoDeleteMessageCount(), result.getDefaultConsumerWindowSize(), result.getRingSize(), result.isEnabled(), result.isConfigurationManaged(), result.isShared());
    }
 
    public SessionQueueQueryResponseMessage_V3() {
-      this(null, null, false, false, null, 0, 0, false, false, false, false, RoutingType.MULTICAST, -1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+      this(null, null, false, false, null, 0, 0, false, false, false, false, RoutingType.MULTICAST, -1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
    }
 
    private SessionQueueQueryResponseMessage_V3(final SimpleString name,
@@ -107,7 +109,8 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
                                                final Integer defaultConsumerWindowSize,
                                                final Long ringSize,
                                                final Boolean enabled,
-                                               final Boolean configurationManaged) {
+                                               final Boolean configurationManaged,
+                                               final Boolean shared) {
       super(SESS_QUEUEQUERY_RESP_V3);
 
       this.durable = durable;
@@ -169,6 +172,8 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
       this.enabled = enabled;
 
       this.configurationManaged = configurationManaged;
+
+      this.shared = shared;
    }
 
    public boolean isAutoCreated() {
@@ -327,6 +332,14 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
       this.configurationManaged = configurationManaged;
    }
 
+   public Boolean isShared() {
+      return shared;
+   }
+
+   public void setShared(Boolean shared) {
+      this.shared = shared;
+   }
+
    @Override
    public void encodeRest(final ActiveMQBuffer buffer) {
       super.encodeRest(buffer);
@@ -351,7 +364,7 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
       BufferHelper.writeNullableBoolean(buffer, enabled);
       BufferHelper.writeNullableBoolean(buffer, groupRebalancePauseDispatch);
       BufferHelper.writeNullableBoolean(buffer, configurationManaged);
-
+      BufferHelper.writeNullableBoolean(buffer, shared);
    }
 
    @Override
@@ -394,6 +407,9 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
       if (buffer.readableBytes() > 0) {
          configurationManaged = BufferHelper.readNullableBoolean(buffer);
       }
+      if (buffer.readableBytes() > 0) {
+         shared = BufferHelper.readNullableBoolean(buffer);
+      }
    }
 
    @Override
@@ -402,7 +418,7 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
                           groupRebalance, groupRebalancePauseDispatch, groupBuckets, groupFirstKey, lastValue,
                           lastValueKey, nonDestructive, consumersBeforeDispatch, delayBeforeDispatch, autoDelete,
                           autoDeleteDelay, autoDeleteMessageCount, defaultConsumerWindowSize, ringSize, enabled,
-                          configurationManaged);
+                          configurationManaged, shared);
    }
 
    @Override
@@ -429,12 +445,13 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
       sb.append(", ringSize=" + ringSize);
       sb.append(", enabled=" + enabled);
       sb.append(", configurationManaged=" + configurationManaged);
+      sb.append(", shared=" + shared);
       return sb.toString();
    }
 
    @Override
    public ClientSession.QueueQuery toQueueQuery() {
-      return new QueueQueryImpl(isDurable(), isTemporary(), getConsumerCount(), getMessageCount(), getFilterString(), getAddress(), getName(), isExists(), isAutoCreateQueues(), getMaxConsumers(), isAutoCreated(), isPurgeOnNoConsumers(), getRoutingType(), isExclusive(), isGroupRebalance(), isGroupRebalancePauseDispatch(), getGroupBuckets(), getGroupFirstKey(), isLastValue(), getLastValueKey(), isNonDestructive(), getConsumersBeforeDispatch(), getDelayBeforeDispatch(), isAutoDelete(), getAutoDeleteDelay(), getAutoDeleteMessageCount(), getDefaultConsumerWindowSize(), getRingSize(), isEnabled(), isConfigurationManaged());
+      return new QueueQueryImpl(isDurable(), isTemporary(), getConsumerCount(), getMessageCount(), getFilterString(), getAddress(), getName(), isExists(), isAutoCreateQueues(), getMaxConsumers(), isAutoCreated(), isPurgeOnNoConsumers(), getRoutingType(), isExclusive(), isGroupRebalance(), isGroupRebalancePauseDispatch(), getGroupBuckets(), getGroupFirstKey(), isLastValue(), getLastValueKey(), isNonDestructive(), getConsumersBeforeDispatch(), getDelayBeforeDispatch(), isAutoDelete(), getAutoDeleteDelay(), getAutoDeleteMessageCount(), getDefaultConsumerWindowSize(), getRingSize(), isEnabled(), isConfigurationManaged(), isShared());
    }
 
    @Override
@@ -469,6 +486,7 @@ public class SessionQueueQueryResponseMessage_V3 extends SessionQueueQueryRespon
              Objects.equals(enabled, other.enabled) &&
              Objects.equals(defaultConsumerWindowSize, other.defaultConsumerWindowSize) &&
              Objects.equals(routingType, other.routingType) &&
-             Objects.equals(configurationManaged, other.configurationManaged);
+             Objects.equals(configurationManaged, other.configurationManaged) &&
+             Objects.equals(shared, other.shared);
    }
 }
