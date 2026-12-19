@@ -26,7 +26,13 @@ public interface MessageFlowRecord extends MessageHandler {
 
    Bridge getBridge();
 
-   void close() throws Exception;
+   /**
+    * @param clearBindings whether to remove the {@link RemoteQueueBinding}s learned over this record. Pass
+    *                      {@code false} when the local server is shutting down so that messages sent during the
+    *                      shutdown are still routed into the store-and-forward queue and delivered once this server
+    *                      rejoins the cluster.
+    */
+   void close(boolean clearBindings) throws Exception;
 
    void serverDisconnected();
 
